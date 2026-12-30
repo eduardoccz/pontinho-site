@@ -240,7 +240,7 @@ tfoot td, tfoot th { font-weight: 700; border-top: 2px solid var(--ink); }
 .field textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 14px/1.45 var(--body); resize: vertical; }
 .exp-img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .outros summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--green); }
-.field input { min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--surface); width: 100%; }
+.field input, .field select { min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--surface); width: 100%; }
 .inline { display: flex; align-items: center; gap: 8px; }
 .inline input { flex: 1; min-width: 0; }
 .icon-btn { flex: none; width: 48px; height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
@@ -248,6 +248,10 @@ tfoot td, tfoot th { font-weight: 700; border-top: 2px solid var(--ink); }
 .icon-btn.seta { width: 40px; }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 @media (max-width: 359px) { .inline { gap: 4px; } .icon-btn.seta { width: 36px; } }
+.ordem { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ordem li { padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ordem-n { min-width: 1.4em; color: var(--muted); }
+.ordem-nome { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .sheet-foot { display: flex; flex-direction: column; gap: 10px; }
 
 .cartao-mesa { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; border-radius: 14px; background: #124637; color: #F4F8F6; text-align: left; }
@@ -414,8 +418,31 @@ function cur() {
 }
 function ativosEm(g, idx) { return g.jogadores.filter(function (j) { return (j.desde || 0) <= idx; }); }
 /* quem dá as cartas: passa para a direita, na ordem da mesa cadastrada */
+/* g.jogadores está na ordem atual da mesa. Quando alguém troca de lugar no meio da partida, g.ordens guarda
+   a ordem que valia em cada trecho: [{ desde: rodada, ids: [...] }]. Quem chegou depois fica no fim. */
+function ordemEm(g, idx) {
+  var o = null; (g.ordens || []).forEach(function (x) { if (x.desde <= idx) o = x; });
+  if (!o) return g.jogadores;
+  var J = o.ids.map(function (id) { return g.jogadores.find(function (j) { return j.id === id; }); }).filter(Boolean);
+  return J.concat(g.jogadores.filter(function (j) { return o.ids.indexOf(j.id) < 0; }));
+}
+/* muda a ordem da mesa a partir da rodada de índice "de" (0 = desde o início) e refaz quem deu as cartas dali em diante; os pontos não mudam */
+function comNovaOrdem(g, ids, de) {
+  var b = clone(g), antes = ordemEm(g, 0).map(function (j) { return j.id; });
+  b.jogadores.forEach(function (j, i) { if (j.cor == null) j.cor = i; }); /* cada um continua com a mesma cor */
+  if (de > 0) {
+    b.ordens = (b.ordens || []).filter(function (o) { return o.desde < de; });
+    if (!b.ordens.length) b.ordens.push({ desde: 0, ids: antes });
+    b.ordens.push({ desde: de, ids: ids.slice() });
+  } else delete b.ordens;
+  b.jogadores = ids.map(function (id) { return b.jogadores.find(function (j) { return j.id === id; }); });
+  var ini = Math.max(1, de);
+  if (b.deuNaRodada && b.deuNaRodada.idx >= ini && quemDa(b, b.deuNaRodada.idx - 1)) delete b.deuNaRodada;
+  for (var r = ini; r < b.rodadas.length; r++) { var q = quemDa(b, r - 1); if (q) b.rodadas[r].deu = proximoNaMesa(b, q, r); }
+  return b;
+}
 function proximoNaMesa(g, id, idx) {
-  var J = g.jogadores, i = J.findIndex(function (j) { return j.id === id; });
+  var J = ordemEm(g, idx), i = J.findIndex(function (j) { return j.id === id; });
   for (var k = 1; k <= J.length; k++) { var j = J[(i + k) % J.length]; if ((j.desde || 0) <= idx) return j.id; }
   return null;
 }
@@ -438,7 +465,7 @@ function pontosDaMao(m) {
 /* ---------- contas e estatísticas ---------- */
 function stats(g) {
   var P = g.jogadores.map(function (j, i) {
-    return { id: j.id, nome: j.nome, i: i, desde: j.desde || 0, base: j.base || 0, total: j.base || 0, batidas: 0, seq: 0, seqFim: -1, run: 0,
+    return { id: j.id, nome: j.nome, i: j.cor != null ? j.cor : i, desde: j.desde || 0, base: j.base || 0, total: j.base || 0, batidas: 0, seq: 0, seqFim: -1, run: 0,
       lider: 0, pior: 0, piorRod: -1, soma: 0, jogadas: 0, cum: [], pos: [], ult: null, ptsRod: [] };
   });
   var R = g.rodadas.length, trocas = 0, antes = null;
@@ -862,6 +889,7 @@ function viewPlacar(g) {
     }
     h += '<button class="btn primary wide" data-act="rodada">Lançar rodada ' + (st.R + 1) + '</button>';
     h += '<div class="rowline">' + (g.jogadores.length < MAX_JOGADORES ? '<button class="link" data-act="jogador">Chegou mais alguém</button>' : '') +
+      '<button class="link" data-act="ordem">Mudar a ordem da mesa</button>' +
       (st.R ? '<button class="link" data-act="encerrar">Encerrar partida</button>' : '') +
       (g.exemplo ? '' : '<button class="link" data-act="av-folha">' + (g.aoVivo ? 'Placar ao vivo' : 'Compartilhar ao vivo') + '</button>') + '</div>';
     if (g.aoVivo) h += '<p class="muted small">' + esc(textoAssistindo(g.aoVivo.codigo)) + (AV.enviado[g.aoVivo.codigo] ? ' · enviado ao vivo às ' + horaSeg(AV.enviado[g.aoVivo.codigo]) : '') + '.</p>';
@@ -1577,9 +1605,42 @@ function folhaNova(d) {
   h += '</div></section><div class="sheet-foot"><p class="muted small" id="np-aviso">' + (d.erro ? esc(d.erro) : '') + '</p><button class="btn primary wide" data-act="np-criar">Começar a partida</button></div>';
   return h;
 }
+/* mudar a ordem da mesa: d.ids é a ordem nova; d.modo, 'inicio' ou 'rodada'; d.de, o índice da rodada em que a troca começa */
+function ordemMudou(g, d) { return d.ids.join() !== g.jogadores.map(function (j) { return j.id; }).join(); }
+function ordemDe(g, d) { return !g.rodadas.length || d.modo === 'inicio' ? 0 : d.modo === 'rodada' ? d.de : null; }
+function folhaOrdem(g, d) {
+  var R = g.rodadas.length, de = ordemDe(g, d), mudou = ordemMudou(g, d);
+  var h = '<div class="sheet-head"><h2>Ordem da mesa</h2><button class="btn quiet" data-act="fechar">Cancelar</button></div>' +
+    '<section class="stack"><p>Use as setas para deixar os nomes na ordem em que as pessoas estão sentadas, no sentido em que a vez passa (para a direita).</p><ol class="ordem">';
+  d.ids.forEach(function (id, i) {
+    var n = esc(nomeDe(g, id));
+    h += '<li class="inline"><span class="ordem-n">' + (i + 1) + '</span><span class="ordem-nome">' + n + '</span>' +
+      '<button class="icon-btn" id="or-s' + i + '" data-act="or-mover" data-i="' + i + '" data-para="-1" aria-label="Subir ' + n + '"' + (i === 0 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>' +
+      '<button class="icon-btn" id="or-d' + i + '" data-act="or-mover" data-i="' + i + '" data-para="1" aria-label="Descer ' + n + '"' + (i === d.ids.length - 1 ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button></li>';
+  });
+  h += '</ol></section>';
+  if (mudou && R) {
+    h += '<section class="stack"><h3 id="q-ordem">A nova ordem vale desde quando?</h3><div class="chips" role="group" aria-labelledby="q-ordem">' +
+      '<button class="chip" id="or-inicio" data-act="or-modo" data-modo="inicio" aria-pressed="' + (d.modo === 'inicio') + '">Desde o início</button>' +
+      '<button class="chip" id="or-rodada" data-act="or-modo" data-modo="rodada" aria-pressed="' + (d.modo === 'rodada') + '">A partir de uma rodada</button></div>';
+    if (d.modo === 'inicio') h += '<p class="muted small">Para quando a ordem foi cadastrada errada. ' + (R > 1 ? 'O placar refaz quem deu as cartas da rodada 2 até a ' + R + ', mesmo onde alguém corrigiu à mão.' : 'Quem deu as cartas na rodada 1 continua igual.') + '</p>';
+    if (d.modo === 'rodada') {
+      h += '<div class="field"><label for="or-de">Primeira rodada na nova ordem</label><select id="or-de" data-in="or-de">';
+      for (var r = R; r >= 1; r--) h += '<option value="' + r + '"' + (d.de === r ? ' selected' : '') + '>Rodada ' + (r + 1) + (r === R ? ' (a próxima)' : '') + '</option>';
+      h += '</select></div><p class="muted small">Para quando alguém trocou de lugar. As rodadas anteriores ficam como estão' +
+        (d.de < R ? '; o placar refaz quem deu as cartas ' + (d.de + 1 === R ? 'na rodada ' + R : 'da rodada ' + (d.de + 1) + ' até a ' + R) : '') + '.</p>';
+    }
+    h += '</section>';
+  }
+  if (mudou && de != null) {
+    var da = quemDa(comNovaOrdem(g, d.ids, de), R);
+    h += '<p class="note" role="status">' + (da ? '<strong>' + esc(nomeDe(g, da)) + '</strong> dá as cartas na rodada ' + (R + 1) + '. ' : '') + 'Os pontos não mudam.</p>';
+  }
+  return h + '<div class="sheet-foot"><button class="btn primary wide" id="or-salvar" data-act="or-salvar"' + (mudou && de != null ? '' : ' disabled') + '>Salvar a nova ordem</button></div>';
+}
 function folhaJogador(g, d) {
   return '<div class="sheet-head"><h2>Chegou mais alguém</h2><button class="btn quiet" data-act="fechar">Cancelar</button></div>' +
-    '<p>Quem chega agora entra a partir da rodada ' + (g.rodadas.length + 1) + ' e senta no fim da ordem da mesa, depois de ' + esc(g.jogadores[g.jogadores.length - 1].nome) + '.</p>' +
+    '<p>Quem chega agora entra a partir da rodada ' + (g.rodadas.length + 1) + ' e senta no fim da ordem da mesa, depois de ' + esc(g.jogadores[g.jogadores.length - 1].nome) + '. Se a pessoa sentou em outro lugar, use depois “Mudar a ordem da mesa”.</p>' +
     '<div class="field"><label for="nj-nome">Nome</label><input type="text" id="nj-nome" data-in="nj-nome" maxlength="24" value="' + esc(d.nome) + '"></div>' +
     '<div class="field"><label for="nj-base">Entra com quantos pontos?</label><input type="number" inputmode="numeric" min="0" step="1" id="nj-base" data-in="nj-base" value="' + esc(d.base) + '"></div>' +
     '<div class="sheet-foot"><p class="muted small">' + (d.erro ? esc(d.erro) : '') + '</p><button class="btn primary wide" data-act="nj-criar">Colocar na mesa</button></div>';
@@ -1635,7 +1696,7 @@ function renderSheet(focoId) {
   var gExp = d.tipo === 'exportar' ? S.games.find(function (x) { return x.id === d.gid; }) : null;
   if (d.tipo === 'exportar' && !gExp) { S.draft = null; el.hidden = true; el.innerHTML = ''; return; }
   var corpo = d.tipo === 'rodada' ? folhaRodada(g, d) : d.tipo === 'nova' ? folhaNova(d) : d.tipo === 'exportar' ? folhaExportar(gExp, d)
-    : d.tipo === 'aovivo' ? folhaAoVivo(g, d) : d.tipo === 'pedir' ? folhaPedir(g, d) : d.tipo === 'acompanhar' ? folhaAcompanhar(d) : folhaJogador(g, d);
+    : d.tipo === 'aovivo' ? folhaAoVivo(g, d) : d.tipo === 'pedir' ? folhaPedir(g, d) : d.tipo === 'acompanhar' ? folhaAcompanhar(d) : d.tipo === 'ordem' ? folhaOrdem(g, d) : folhaJogador(g, d);
   var eraOculto = el.hidden;
   el.innerHTML = '<div class="wrap" role="dialog" aria-modal="true">' + corpo + '</div>';
   el.hidden = false;
@@ -1663,7 +1724,7 @@ function fecharMesa() {
 function acao(a, t) {
   var g = cur(), d = S.draft, id = t.getAttribute('data-id');
   /* quem só acompanha um placar ao vivo não lança nem corrige */
-  if (g && !podeLancar(g) && ['rodada', 'editar', 'salvar-rodada', 'apagar-rodada-sim', 'jogador', 'nj-criar', 'encerrar', 'reabrir', 'quem-da'].indexOf(a) >= 0) return;
+  if (g && !podeLancar(g) && ['rodada', 'editar', 'salvar-rodada', 'apagar-rodada-sim', 'jogador', 'nj-criar', 'encerrar', 'reabrir', 'quem-da', 'ordem', 'or-salvar'].indexOf(a) >= 0) return;
   switch (a) {
     case 'tab': S.tab = t.getAttribute('data-tab'); S.confirm = null; marcarEndereco(); renderView(); $('#view').scrollTop = 0; break;
     case 'continuar': escolher(id); S.tab = 'placar'; marcarEndereco(); renderView(); $('#view').scrollTop = 0; break;
@@ -1706,6 +1767,18 @@ function acao(a, t) {
       g2.jogadores.push({ id: 'j' + n, nome: nm, desde: g2.rodadas.length, base: Math.max(0, Math.floor(Number(d.base) || 0)) });
       S.draft = null; renderSheet(); commit(g2); break;
     }
+    case 'ordem': S.draft = { tipo: 'ordem', ids: g.jogadores.map(function (j) { return j.id; }), modo: null, de: g.rodadas.length }; renderSheet(); break;
+    case 'or-mover': {
+      var oi = Number(t.getAttribute('data-i')), op = oi + Number(t.getAttribute('data-para')); if (op < 0 || op >= d.ids.length) break;
+      var ot = d.ids[oi]; d.ids[oi] = d.ids[op]; d.ids[op] = ot;
+      /* o foco acompanha a pessoa; na ponta, fica na seta que ainda funciona */
+      renderSheet((op === 0 || (op > oi && op < d.ids.length - 1) ? 'or-d' : 'or-s') + op); break;
+    }
+    case 'or-modo': d.modo = t.getAttribute('data-modo'); renderSheet(t.id); break;
+    case 'or-salvar': {
+      var ode = ordemDe(g, d); if (ode == null || !ordemMudou(g, d)) break;
+      var go = comNovaOrdem(g, d.ids, ode); S.draft = null; renderSheet(); commit(go); break;
+    }
     case 'exemplo': { var ex = clone(EXEMPLO); ex.criadaEm = new Date().toISOString(); escolher(ex.id); S.tab = 'placar'; marcarEndereco(); commit(ex); break; }
     case 'fechar-exemplo': S.games = S.games.filter(function (x) { return !x.exemplo; }); S.gameId = null; S.chartRound = null; S.tab = 'inicial'; marcarEndereco(); renderView(); break;
     case 'rodada': abrirRodada(null); break;
@@ -1746,6 +1819,7 @@ function acao(a, t) {
     case 'apagar-rodada-sim': {
       var g4 = clone(g); g4.rodadas.splice(d.idx, 1);
       g4.jogadores.forEach(function (j) { if ((j.desde || 0) > d.idx) j.desde--; });
+      (g4.ordens || []).forEach(function (o) { if (o.desde > d.idx) o.desde--; });
       S.chartRound = null; S.draft = null; S.confirm = null; renderSheet(); commit(g4); break;
     }
     case 'exportar': {
@@ -1887,6 +1961,7 @@ function aoDigitar(ev) {
   if (tipo === 'renomear') { S.renome = t.value; return; }
   if (!tipo || !d) return;
   if (tipo === 'av-cod') d.cod = t.value;
+  else if (tipo === 'or-de') { if (d.de !== Number(t.value)) { d.de = Number(t.value); renderSheet('or-de'); } }
   else if (tipo === 'np-nome') d.nome = t.value;
   else if (tipo === 'np-jog') {
     var ni = Number(t.getAttribute('data-i')), chip = document.getElementById('np-d' + ni); d.nomes[ni] = t.value;
