@@ -249,6 +249,76 @@ tfoot td, tfoot th { font-weight: 700; border-top: 2px solid var(--ink); }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 @media (max-width: 359px) { .inline { gap: 4px; } .icon-btn.seta { width: 36px; } }
 .sheet-foot { display: flex; flex-direction: column; gap: 10px; }
+
+.cartao-mesa { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; border-radius: 14px; background: #124637; color: #F4F8F6; text-align: left; }
+.cartao-mesa svg { flex: none; width: 64px; height: 44px; }
+.cartao-mesa .cm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cartao-mesa .cm-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.2; }
+.cartao-mesa .cm-novo { padding: 3px 10px; border-radius: 999px; background: #FFD66B; color: #3A2A00; font-family: var(--body); font-weight: 700; font-size: 13px; }
+.cartao-mesa .cm-sub { font-size: 14px; line-height: 1.35; color: #C9DED5; }
+.cartao-mesa .cm-seta { width: 24px; height: 24px; fill: none; stroke: #FFD66B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Modo mesa: tela à parte para um tablet que a mesa toda vê. Cada jogador é uma faixa e cada batida, uma carta branca.
+   --u é a unidade de tamanho, calculada em renderMesa pelo tamanho da tela. */
+.mesa { --m-bg: #0B3529; --m-faixa: #124637; --m-lider: #1C6450; --m-ink: #F4F8F6; --m-fraco: #B4D0C5; --m-linha: #2F7560; --m-ouro: #FFD66B; --m-ouro-ink: #3A2A00; --m-lider-ink: #FFD66B;
+  position: fixed; inset: 0; z-index: 9; background: var(--m-bg); color: var(--m-ink); display: flex; flex-direction: column; line-height: 1.1;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.mesa[data-tema="claro"] { --m-bg: #F3F6F4; --m-faixa: #FFFFFF; --m-lider: #CFE8DC; --m-ink: #1B1B1F; --m-fraco: #4C5A54; --m-linha: #C3CFC9; --m-lider-ink: #0B5741; }
+.mesa :focus-visible { outline-color: var(--m-ouro); }
+.mesa[data-tema="claro"] :focus-visible { outline-color: #0F6B4F; }
+.mesa-barra { flex: none; display: flex; align-items: center; gap: 4px; padding: 2px 12px; font-size: 15px; }
+.mesa-barra .tit { flex: 1; min-width: 0; color: var(--m-fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mesa-barra .tit strong { color: var(--m-ink); }
+.mesa-barra button { flex: none; min-height: 44px; border: 0; background: none; padding: 0 10px; color: var(--m-ink); border-radius: 10px; }
+.mesa-nota { flex: none; margin: 0 12px 6px; padding: 8px 14px; border-radius: 10px; background: var(--m-ouro); color: var(--m-ouro-ink); font-size: 18px; }
+.mesa-corpo { flex: 1; min-height: 0; display: flex; position: relative; }
+.mesa-rola { flex: 1; min-width: 0; overflow: auto; padding: 0 12px; overscroll-behavior: contain; scrollbar-color: var(--m-fraco) transparent; font-variant-numeric: tabular-nums; }
+.mesa-grade { display: grid; column-gap: calc(var(--u) * 0.9); }
+.mesa-topo { position: sticky; top: -1px; z-index: 2; background: var(--m-bg); }
+.mesa-canto, .mesa-deu { position: sticky; left: 0; z-index: 1; background: var(--m-bg); min-width: 0; }
+.mesa-canto { display: flex; align-items: flex-end; padding-bottom: calc(var(--u) * 1.2); font-size: max(12px, calc(var(--u) * 1.7)); color: var(--m-fraco); }
+.mesa-jog { min-width: 0; background: var(--m-faixa); border-radius: calc(var(--u) * 1.6) calc(var(--u) * 1.6) 0 0; border-bottom: 1px solid var(--m-linha); padding: calc(var(--u) * 1.1) 3px; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.6); text-align: center; }
+.mesa-jog .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.mesa-jog .tt { font-family: var(--display); font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; }
+.mesa-jog .inf { color: var(--m-fraco); white-space: nowrap; line-height: 1.3; }
+.mesa-jog { padding-bottom: 4px; }
+.mesa-jog .cab { flex: none; width: calc(100% + 6px); margin: calc(var(--u) * 0.3) 0 0; }
+.mesa-jog .cab span { min-width: 0; white-space: nowrap; line-height: 1.3; color: var(--m-ink); }
+.mesa-jog.li, .mesa-faixa.li { background: var(--m-lider); }
+.mesa-jog.li .tt, .mesa-jog.li .inf { color: var(--m-lider-ink); }
+.mesa-faixa, .mesa-deu { display: grid; grid-auto-rows: var(--lin); align-content: start; }
+.mesa-faixa { min-width: 0; background: var(--m-faixa); border-radius: 0 0 calc(var(--u) * 1.6) calc(var(--u) * 1.6); margin-bottom: 12px; }
+.mesa-deu > div { min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 6px; font-size: max(12px, calc(var(--u) * 1.9)); }
+.mesa-deu .nr { flex: none; min-width: 1.7em; text-align: right; color: var(--m-fraco); }
+.mesa-deu .qd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.mesa-deu .agora { background: var(--m-ouro); color: var(--m-ouro-ink); border-radius: 8px; margin: 3px 0; }
+.mesa-deu .agora .nr { color: inherit; }
+.mesa-lin { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: minmax(0, 1fr); min-height: 0; width: 100%; max-width: calc(var(--u) * 19); margin-inline: auto; }
+.mesa-lin > div { display: grid; grid-auto-rows: minmax(0, 1fr); min-width: 0; min-height: 0; line-height: 1; }
+.mesa-lin span { display: flex; align-items: center; justify-content: center; }
+.mesa-lin .sub { color: var(--m-fraco); }
+.mesa-lin .bat { background: #FFFFFF; color: #0B3529; border-radius: calc(var(--u) * 0.8); margin: 2px 0 2px 4px; font-family: var(--display); font-weight: 800; }
+.mesa[data-tema="claro"] .mesa-lin .bat { background: #0F6B4F; color: #FFFFFF; }
+.mesa-lado { flex: none; width: calc(var(--u) * 25); padding: 0 12px 12px 0; display: flex; flex-direction: column; gap: 12px; }
+.mesa-lado div { flex: 1; min-height: 0; background: var(--m-faixa); border-radius: calc(var(--u) * 1.6); padding: 8px calc(var(--u) * 1.8); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 0.7); font-size: max(13px, calc(var(--u) * 1.8)); color: var(--m-fraco); }
+.mesa-lado strong { font-family: var(--display); font-weight: 800; font-size: calc(var(--u) * 3); color: var(--m-ink); overflow-wrap: anywhere; }
+.mesa-ultima { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 3; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--m-ouro); color: var(--m-ouro-ink); font-weight: 700; }
+.mesa-graf { position: absolute; inset: 0; z-index: 4; padding: 0 12px 12px; background: rgba(0, 0, 0, 0.55); display: flex;
+  --surface: #17201D; --ink: #EFF3F1; --muted: #A4AEA9; --grid: #26312D; --axis: #7F8A85;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767; --sx: #898781; }
+.mesa[data-tema="claro"] .mesa-graf { --surface: #FFFFFF; --ink: #1B1B1F; --muted: #5B6168; --grid: #E3E7E4; --axis: #8A938E;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #4a3aa7; --s8: #e34948; --sx: #898781; }
+.mesa-graf-caixa { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-radius: 16px; background: var(--surface); color: var(--ink); }
+.mesa-graf-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.mesa-graf-topo h2 { font-size: max(20px, calc(var(--u) * 2.4)); }
+.mesa-graf-topo p { margin-top: 4px; color: var(--muted); font-size: max(14px, calc(var(--u) * 1.5)); }
+.mesa-graf-topo button { flex: none; min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--m-ouro); color: var(--m-ouro-ink); font-weight: 700; }
+#mesa-chart { flex: 1; min-height: 0; overflow: hidden; }
+#mesa-chart svg { display: block; }
+.mesa-bateu { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 90%; padding: calc(var(--u) * 1.6) calc(var(--u) * 3.4); border-radius: calc(var(--u) * 1.4); background: #FFFFFF; color: #0B3529; border: 2px solid #0B3529; font-family: var(--display); font-weight: 800; font-size: max(24px, calc(var(--u) * 5)); text-align: center; pointer-events: none; }
+.mesa-bateu:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) { .mesa-bateu:not(:empty) { animation: mesa-carta 0.35s ease-out; } }
+@keyframes mesa-carta { from { opacity: 0; translate: 0 40px; } }
 @media (prefers-reduced-motion: no-preference) { .btn, .chip, .cardbtn { transition: transform 0.08s; } }
 </style>
 
@@ -278,6 +348,22 @@ tfoot td, tfoot th { font-weight: 700; border-top: 2px solid var(--ink); }
       <a class="tab" id="tab-regras" href="regras/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"></path></svg>Regras</a>
     </div>
   </nav>
+</div>
+<div class="mesa" id="mesa" hidden>
+  <div class="mesa-barra" id="mesa-barra"></div>
+  <div id="mesa-notas"></div>
+  <div class="mesa-corpo">
+    <div class="mesa-rola" id="mesa-rola" tabindex="0" role="region" aria-label="Rodadas da partida"></div>
+    <div class="mesa-lado" id="mesa-lado" hidden></div>
+    <button class="mesa-ultima" id="mesa-ultima" data-act="mesa-ultima" hidden>Ir para a última</button>
+    <div class="mesa-graf" id="mesa-graf" hidden>
+      <div class="mesa-graf-caixa" role="dialog" aria-labelledby="mesa-graf-tit">
+        <div class="mesa-graf-topo"><div><h2 id="mesa-graf-tit">Pontos a cada rodada</h2><p>Quem está mais embaixo está ganhando.</p></div><button id="mesa-graf-x" data-act="mesa-grafico">Fechar gráfico</button></div>
+        <div id="mesa-chart"></div>
+      </div>
+    </div>
+    <div class="mesa-bateu" id="mesa-bateu" aria-live="polite"></div>
+  </div>
 </div>
 <div class="sheet" id="sheet" hidden></div>
 
@@ -314,7 +400,7 @@ var LS = {
 var LS_OK = (function () { try { localStorage.setItem('pontinho.teste', '1'); localStorage.removeItem('pontinho.teste'); return true; } catch (e) { return false; } })();
 
 /* ---------- estado ---------- */
-var S = { games: [], loaded: false, mode: 'loading', tab: 'inicial', gameId: null, sheet: null, draft: null, chartRound: null, confirm: null, saveErr: false, syncErr: false, filtro: { tipo: 'todas', de: '', ate: '' }, renome: '' };
+var S = { games: [], loaded: false, mode: 'loading', tab: 'inicial', gameId: null, sheet: null, draft: null, chartRound: null, confirm: null, saveErr: false, syncErr: false, filtro: { tipo: 'todas', de: '', ate: '' }, renome: '', mesa: false };
 var db = null;
 var SOMENTE_LOCAL = true;
 var EXEMPLO = {"nome":"Partida de exemplo","exemplo":true,"primeiroDeu":"j1","criadaEm":"2026-10-08T19:00:00.000Z","encerradaEm":null,"atualizadaEm":"2026-10-08T19:00:00.000Z","jogadores":[{"id":"j1","nome":"Alice","desde":0,"base":0},{"id":"j2","nome":"Bob","desde":0,"base":0},{"id":"j3","nome":"Charlie","desde":0,"base":0},{"id":"j4","nome":"Daisy","desde":0,"base":0}],"rodadas":[{"id":"r1","deu":"j1","bateu":"j2","em":"2026-10-08T19:05:00.000Z","maos":{"j1":{"pontos":12,"cartas":{"7":1,"5":1},"manual":false},"j3":{"pontos":34,"cartas":{"K":1,"Q":1,"9":1},"manual":false},"j4":{"pontos":19,"cartas":{"A":1,"4":1},"manual":false}}},{"id":"r2","deu":"j2","bateu":"j2","em":"2026-10-08T19:12:00.000Z","maos":{"j1":{"pontos":14,"cartas":{"J":1,"3":1},"manual":false},"j3":{"pontos":28,"cartas":{"JK":1,"8":1},"manual":false},"j4":{"pontos":14,"cartas":{"6":2,"2":1},"manual":false}}},{"id":"r3","deu":"j3","bateu":"j4","em":"2026-10-08T19:20:00.000Z","maos":{"j1":{"pontos":12,"cartas":{"10":1,"2":1},"manual":false},"j2":{"pontos":9,"cartas":{"5":1,"4":1},"manual":false},"j3":{"pontos":20,"cartas":{"K":1,"7":1},"manual":false}}},{"id":"r4","deu":"j4","bateu":"j1","em":"2026-10-08T19:28:00.000Z","maos":{"j2":{"pontos":48,"cartas":{"JK":1,"A":1,"K":1},"manual":false},"j3":{"pontos":7,"cartas":{"4":1,"3":1},"manual":false},"j4":{"pontos":21,"cartas":{"Q":1,"9":1},"manual":false}}},{"id":"r5","deu":"j1","bateu":"j1","em":"2026-10-08T19:35:00.000Z","maos":{"j2":{"pontos":36,"cartas":{"K":1,"Q":1,"J":1},"manual":false},"j3":{"pontos":5,"cartas":{"3":1,"2":1},"manual":false},"j4":{"pontos":20,"cartas":{"8":1,"7":1,"5":1},"manual":false}}},{"id":"r6","deu":"j2","bateu":"j1","em":"2026-10-08T19:43:00.000Z","maos":{"j2":{"pontos":25,"cartas":{"A":1,"10":1},"manual":false},"j3":{"pontos":6,"cartas":{"6":1},"manual":false},"j4":{"pontos":24,"cartas":{"J":1,"9":1,"4":1},"manual":false}}},{"id":"r7","deu":"j3","bateu":"j3","em":"2026-10-08T19:50:00.000Z","maos":{"j1":{"pontos":17,"cartas":{"9":1,"8":1},"manual":false},"j2":{"pontos":22,"cartas":{"Q":1,"7":1,"3":1},"manual":false},"j4":{"pontos":30,"cartas":{"A":2},"manual":false}}},{"id":"r8","deu":"j4","bateu":"j3","em":"2026-10-08T19:58:00.000Z","maos":{"j1":{"pontos":18,"cartas":{"K":1,"5":1},"manual":false},"j2":{"pontos":24,"cartas":{"10":2,"4":1},"manual":false},"j4":{"pontos":9,"cartas":{"7":1,"2":1},"manual":false}}}],"id":"exemplo"};
@@ -585,7 +671,7 @@ function recebeuAoVivo(cod, snap) {
     delete AV.docs[cod];
     if (g.aoVivo.carregando) {
       S.games = S.games.filter(function (x) { return x.id !== g.id; }); if (S.gameId === g.id) S.gameId = null;
-      AV.aviso = 'Não achei o placar ao vivo ' + cod + '. Confira o código com quem está lançando.'; S.tab = 'inicial'; marcarEndereco(); espelho(); renderView();
+      AV.aviso = 'Não achei o placar ao vivo ' + cod + '. Confira o código com quem está lançando.'; S.tab = 'inicial'; S.mesa = false; marcarEndereco(); espelho(); renderView();
     } else if (!g.aoVivo.lanca) {
       var gf = clone(g); gf.aoVivo.fim = true; commit(gf);
     }
@@ -676,14 +762,22 @@ function abaDoEndereco() {
   return ABAS.indexOf(h) >= 0 ? h : null;
 }
 function marcarEndereco() {
-  var h = '#' + (S.tab === 'stats' ? 'estatisticas' : S.tab);
+  var h = '#' + (S.mesa ? 'mesa' : S.tab === 'stats' ? 'estatisticas' : S.tab);
   try { if (location.hash !== h) history.replaceState(null, '', h); } catch (e) { /* sem histórico: segue sem endereço */ }
+}
+/* convite para o modo mesa, com a cara dele; o selo "Novo" some depois que este aparelho abre a tela pela primeira vez */
+function cartaoMesa(g) {
+  return '<button class="cartao-mesa" data-act="mesa" data-id="' + esc(g.id) + '"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="41" rx="6" fill="#0B3529" stroke="#F4F8F6" stroke-width="3"></rect>' +
+    '<rect x="8" y="8" width="13" height="28" rx="3" fill="#2F7560"></rect><rect x="25.5" y="8" width="13" height="28" rx="3" fill="#2F7560"></rect><rect x="43" y="8" width="13" height="28" rx="3" fill="#2F7560"></rect>' +
+    '<rect x="10" y="22" width="9" height="11" rx="2" fill="#FFFFFF"></rect><rect x="27.5" y="11" width="9" height="6" rx="2" fill="#FFFFFF"></rect><rect x="45" y="17" width="9" height="6" rx="2" fill="#FFFFFF"></rect></svg>' +
+    '<span class="cm-txt"><span class="cm-tit">Modo mesa' + (LS.get('pontinho.mesa.visto') ? '' : ' <span class="cm-novo">Novo</span>') + '</span><span class="cm-sub">Placar em tela cheia para todo mundo ver, no tablet ou no celular</span></span>' +
+    '<svg class="cm-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>';
 }
 function viewInicial() {
   var o = ordenadas(), aberta = o.find(function (x) { return !x.encerradaEm && !x.exemplo; });
   var h = '<section class="home"><img class="logo" src="logo.webp" width="220" height="220" alt="Emblema do Pontinho: pontos e regras">' +
     '<h2>Placar do Pontinho</h2><p class="muted">Marque os pontos de cada rodada e acompanhe as estatísticas da partida.</p><div class="home-acoes">';
-  if (aberta) h += '<button class="btn primary wide" data-act="continuar" data-id="' + esc(aberta.id) + '">Continuar a partida</button><button class="btn wide" data-act="nova">Nova partida</button>';
+  if (aberta) h += '<button class="btn primary wide" data-act="continuar" data-id="' + esc(aberta.id) + '">Continuar a partida</button>' + (aberta.jogadores.length ? cartaoMesa(aberta) : '') + '<button class="btn wide" data-act="nova">Nova partida</button>';
   else h += '<button class="btn primary wide" data-act="nova">Começar uma partida</button>';
   h += '<button class="btn wide" data-act="av-acompanhar">Acompanhar uma partida ao vivo</button>';
   h += '<a class="btn wide" href="regras/">Ver as regras</a>';
@@ -736,6 +830,7 @@ function viewPlacar(g) {
     h += '<p class="note"><strong>' + esc(lista(venc)) + '</strong> ' + (venc.length > 1 ? 'ganharam' : 'ganhou') + ' com ' + plural(st.ordem[0].total, 'ponto', 'pontos') + '.</p>';
   }
   var da = g.encerradaEm ? null : quemDa(g, st.R);
+  if (g.jogadores.length) h += cartaoMesa(g);
   h += '</section><ol class="rank" aria-label="Placar: quem tem menos pontos está na frente">';
   st.ordem.forEach(function (p) {
     var meta = plural(p.batidas, 'batida', 'batidas');
@@ -897,7 +992,120 @@ function renderView() {
   var corpo = S.tab === 'inicial' ? viewInicial() : S.tab === 'placar' ? viewPlacar(g) : S.tab === 'rodadas' ? viewRodadas(g) : S.tab === 'stats' ? viewStats(g) : viewPartidas();
   v.innerHTML = '<div class="wrap view">' + avisos() + corpo + '</div>';
   if (S.tab === 'stats') desenhar();
+  renderMesa();
 }
+
+/* ---------- modo mesa ----------
+   Tela cheia para um tablet na mesa, deitado ou em pé. Só mostra: as rodadas continuam sendo lançadas no placar.
+   O endereço fica com #mesa, então recarregar a página volta para ela. */
+var MESA = { html: '', gid: null, rodadas: 0, trava: null, relogio: null, grafico: false, noFim: true };
+function px(n) { return 'font-size:' + n.toFixed(1) + 'px'; }
+function mesaNoFim() { var r = $('#mesa-rola'); return r.scrollHeight - r.scrollTop - r.clientHeight < 40; }
+/* guardado a cada rolagem: ao girar o tablet ou sair da tela cheia a altura muda antes de redesenhar */
+function mesaBotaoUltima() { MESA.noFim = mesaNoFim(); $('#mesa-ultima').hidden = MESA.noFim; }
+function mesaIrParaOFim() { var r = $('#mesa-rola'); r.scrollTop = r.scrollHeight; mesaBotaoUltima(); }
+function mesaBarra(g, st) {
+  var cheia = !!document.fullscreenElement, claro = $('#mesa').getAttribute('data-tema') === 'claro';
+  return '<div class="tit"><strong>' + esc(g.nome) + '</strong> · ' + (st.R ? plural(st.R, 'rodada jogada', 'rodadas jogadas') : 'nenhuma rodada ainda') + '</div>' +
+    (st.R ? '<button id="mesa-b-graf" data-act="mesa-grafico">Gráfico</button>' : '') +
+    '<button id="mesa-b-tema" data-act="mesa-tema">' + (claro ? 'Fundo verde' : 'Fundo claro') + '</button>' +
+    (document.fullscreenEnabled ? '<button id="mesa-b-cheia" data-act="mesa-cheia">' + (cheia ? 'Sair da tela cheia' : 'Tela cheia') + '</button>' : '') +
+    '<button id="mesa-b-sair" data-act="mesa-sair">Fechar</button>';
+}
+function mesaNotas(g, st) {
+  var n = [], ped = pedidoDe(g);
+  if (g.encerradaEm && st.R) {
+    var venc = st.ordem.filter(function (p) { return p.posAtual === 1; }).map(function (p) { return p.nome; });
+    n.push('<strong>' + esc(lista(venc)) + '</strong> ' + (venc.length > 1 ? 'ganharam' : 'ganhou') + ' com ' + plural(st.ordem[0].total, 'ponto', 'pontos') + '.');
+  }
+  if (g.aoVivo && g.aoVivo.fim) n.push('Quem lançava parou de compartilhar. O placar não atualiza mais aqui.');
+  else if (g.aoVivo && AV.erro) n.push('Sem conexão. O placar volta a atualizar sozinho quando a internet voltar.');
+  if (g.aoVivo && g.aoVivo.lanca && ped && ped.uid !== AV.uid) n.push('<strong>' + esc(ped.nome) + '</strong> quer lançar as rodadas. Feche o modo mesa para responder.');
+  return n.map(function (x) { return '<p class="mesa-nota">' + x + '</p>'; }).join('');
+}
+function mesaGrade(g, st, larg, u, deitado) {
+  var n = st.P.length, maiorNome = Math.max.apply(null, st.P.map(function (p) { return p.nome.length; })),
+    /* a coluna de quem deu cresce para caber o nome inteiro, até um quarto da tela */
+    esq = Math.max(84, u * 12, Math.min(larg * 0.25, 44 + Math.max(12, u * 1.9) * (1.7 + maiorNome * 0.6))), minimo = larg < 600 ? 64 : 52; /* no celular em pé, muita gente rola para o lado */
+  var w = Math.max(minimo, (larg - 40 - esq - n * u * 0.9) / n);
+  var digitos = Math.max.apply(null, st.P.map(function (p) { return String(p.total).length; }));
+  var fTotal = Math.min(u * (deitado ? 6.4 : 9), w * 0.9 / (Math.max(2, digitos) * 0.64)), fPts = Math.max(14, Math.min(u * 3.4, w * 0.29));
+  var fSub = Math.max(11, Math.min(u * 2.3, w * 0.17)), fNome = Math.max(13, Math.min(u * (deitado ? 2.4 : 2.8), w * 0.2)), fInf = deitado ? Math.max(11, Math.min(u * 1.6, w * 0.17)) : fSub;
+  var cols = ' style="grid-template-columns:' + esq.toFixed(0) + 'px repeat(' + n + ',minmax(0,1fr));min-width:' + Math.ceil(esq + n * (minimo + u * 0.9)) + 'px"';
+  var da = g.encerradaEm ? null : quemDa(g, st.R);
+  var topo = '<div class="mesa-grade mesa-topo"' + cols + '><div class="mesa-canto">Quem deu<br>as cartas</div>';
+  var h = '<div class="mesa-grade"' + cols + '><div class="mesa-deu">';
+  g.rodadas.forEach(function (rd, r) { h += '<div><span class="nr">' + (r + 1) + '</span><span class="qd">' + esc(nomeDe(g, quemDa(g, r))) + '</span></div>'; });
+  if (!g.encerradaEm) h += '<div class="agora"><span class="nr">' + (st.R + 1) + '</span><span class="qd">' + esc(da ? nomeDe(g, da) : '') + '</span></div>';
+  h += '</div>';
+  st.P.forEach(function (p) {
+    var li = st.R && p.posAtual === 1 ? ' li' : '';
+    topo += '<div class="mesa-jog' + li + '"><span class="nm" style="' + px(fNome) + '">' + esc(p.nome) + '</span><span class="tt" style="' + px(fTotal) + '">' + p.total + '</span>' +
+      '<span class="inf" style="' + px(fInf) + '">' + (st.R ? ord(p.posAtual) + ' lugar<br>' : '') + plural(p.batidas, 'batida', 'batidas') + '</span>' +
+      /* títulos das duas colunas de números: os pontos da rodada e a soma até ali */
+      '<div class="mesa-lin cab" style="' + px(Math.max(11, Math.min(u * 1.6, w * 0.15))) + '"><span>' + (w < 80 ? 'pts' : 'rodada') + '</span><span>total</span></div></div>';
+    h += '<div class="mesa-faixa' + li + '">';
+    for (var r = 0; r < st.R;) {
+      /* batidas seguidas viram uma carta só, mais comprida */
+      var v = p.ptsRod[r], q = 1; if (v === 'bateu') while (r + q < st.R && p.ptsRod[r + q] === 'bateu') q++;
+      var a = '', b = ''; for (var k = 0; k < q; k++) { a += '<span>' + (v == null ? '–' : v === 'bateu' ? 0 : v) + '</span>'; b += '<span>' + (v == null ? '' : p.cum[r + k]) + '</span>'; }
+      h += '<div class="mesa-lin" style="grid-row:span ' + q + '"><div class="' + (v === 'bateu' ? 'bat' : v == null ? 'sub' : '') + '" style="' + px(v === 'bateu' ? fPts * 1.1 : fPts) + '">' + a + '</div><div class="sub" style="' + px(fSub) + '">' + b + '</div></div>';
+      r += q;
+    }
+    h += (g.encerradaEm ? '' : '<div></div>') + '</div>';
+  });
+  return topo + '</div>' + h + '</div>';
+}
+function mesaLado(st) {
+  var campeoes = function (k) { var m = Math.max.apply(null, st.P.map(function (p) { return p[k]; })); return { m: m, n: lista(st.P.filter(function (p) { return p[k] === m; }).map(function (p) { return p.nome; })) }; };
+  var b = campeoes('batidas'), s = campeoes('seq'), dif = st.ordem[1].total - st.ordem[0].total;
+  return '<div>Diferença na ponta<strong>' + (dif ? plural(dif, 'ponto', 'pontos') : 'Empate') + '</strong></div>' +
+    '<div>Quem mais bateu<strong>' + esc(b.n) + '</strong>' + plural(b.m, 'batida', 'batidas') + '</div>' +
+    '<div>Maior sequência batendo<strong>' + (s.m > 1 ? esc(s.n) + '</strong>' + s.m + ' seguidas' : 'Ninguém ainda</strong>') + '</div>';
+}
+function renderMesa() {
+  var el = $('#mesa'), g = cur();
+  if (S.mesa && S.loaded && !g) { S.mesa = false; marcarEndereco(); }
+  var abre = S.mesa && S.loaded && !!g && g.jogadores.length > 0, abriu = abre && el.hidden;
+  el.hidden = !abre; $('.app').inert = abre;
+  if (!abre) { MESA.grafico = false; MESA.html = ''; MESA.gid = null; $('#mesa-bateu').textContent = ''; mesaTela(false); return; }
+  if (abriu) { el.setAttribute('data-tema', LS.get('pontinho.mesa.tema') === 'claro' ? 'claro' : 'verde'); mesaTela(true); }
+  var st = stats(g), rola = $('#mesa-rola'), W = el.clientWidth, H = el.clientHeight, deitado = W > H;
+  var u = deitado ? Math.min(W, H * 1.7) / 100 : W / 80, comLado = deitado && st.R > 0 && st.P.length > 1 && st.P.length <= 3;
+  var html = mesaGrade(g, st, W - (comLado ? u * 25 : 0), u, deitado), lado = comLado ? mesaLado(st) : '', barra = mesaBarra(g, st), notas = mesaNotas(g, st);
+  /* o placar redesenha de tempos em tempos; sem mudança, não mexe na tela de quem está olhando */
+  if (!st.R) MESA.grafico = false;
+  var tudo = [W, H, MESA.grafico, barra, notas, html, lado].join('|');
+  if (tudo === MESA.html) return;
+  var foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
+  var noFim = abriu || MESA.gid !== g.id || MESA.noFim, topo = rola.scrollTop;
+  el.style.setProperty('--u', u.toFixed(2) + 'px'); el.style.setProperty('--lin', Math.max(30, u * (deitado ? 4 : 4.4)).toFixed(0) + 'px');
+  $('#mesa-barra').innerHTML = barra; $('#mesa-notas').innerHTML = notas; rola.innerHTML = html;
+  $('#mesa-lado').hidden = !comLado; $('#mesa-lado').innerHTML = lado;
+  MESA.html = tudo;
+  $('#mesa-graf').hidden = !MESA.grafico; rola.inert = MESA.grafico;
+  if (MESA.grafico) desenhar($('#mesa-chart'), Math.max(1, u / 7.5));
+  if (noFim) mesaIrParaOFim(); else { rola.scrollTop = topo; mesaBotaoUltima(); }
+  if (foco && document.getElementById(foco)) document.getElementById(foco).focus({ preventScroll: true });
+  if (MESA.gid === g.id && st.R === MESA.rodadas + 1) mesaBateu(st);
+  MESA.gid = g.id; MESA.rodadas = st.R;
+}
+function mesaBateu(st) {
+  var p = st.P.find(function (x) { return x.ult === 'bateu' && x.ptsRod[st.R - 1] === 'bateu'; }); if (!p) return;
+  $('#mesa-bateu').textContent = p.nome + ' bateu' + (p.run > 1 ? ' ' + p.run + ' seguidas!' : '!');
+  clearTimeout(MESA.relogio); MESA.relogio = setTimeout(function () { $('#mesa-bateu').textContent = ''; }, 5000);
+}
+/* mantém o tablet aceso enquanto o modo mesa está aberto, onde o navegador deixa */
+function mesaTela(acesa) {
+  if (!acesa) { if (MESA.trava) { MESA.trava.release().catch(function () { /* já solta */ }); MESA.trava = null; } return; }
+  if (!navigator.wakeLock || MESA.trava || document.visibilityState !== 'visible') return;
+  navigator.wakeLock.request('screen').then(function (t) {
+    if (!S.mesa || MESA.trava) { t.release(); return; }
+    MESA.trava = t; t.addEventListener('release', function () { if (MESA.trava === t) MESA.trava = null; });
+  }).catch(function () { /* bateria fraca ou navegador sem suporte: segue sem */ });
+}
+document.addEventListener('visibilitychange', function () { if (S.mesa) mesaTela(true); });
+document.addEventListener('fullscreenchange', renderMesa);
 
 /* ---------- gráfico de pontos acumulados ---------- */
 var geo = null;
@@ -905,21 +1113,22 @@ function passoBonito(maxV) {
   var bruto = maxV / 4, pot = Math.pow(10, Math.floor(Math.log10(Math.max(bruto, 1)))), f = bruto / pot;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pot;
 }
-function desenhar() {
-  var box = $('#chart'); if (!box) return;
+/* sem parâmetros, desenha na aba Estatísticas; o modo mesa passa a própria caixa e quanto ampliar, e o gráfico ocupa a altura dela */
+function desenhar(caixa, zoom) {
+  var box = caixa || $('#chart'), z = zoom || 1; if (!box) return;
   var g = cur(); if (!g) return;
   var st = stats(g), R = st.R; if (!R) { box.innerHTML = ''; return; }
-  var W = Math.max(260, Math.floor(box.clientWidth || 320));
+  var W = Math.max(260, Math.floor((box.clientWidth || 320) / z));
   var maiorNome = Math.max.apply(null, st.P.map(function (p) { return p.nome.length; }));
-  var top = 14, left = 40, right = Math.round(Math.min(150, W * 0.38, Math.max(76, maiorNome * 7.4 + 24))), bottom = 28, ph = 230;
+  var top = 14, left = 40, right = Math.round(Math.min(150, W * 0.38, Math.max(76, maiorNome * 7.4 + 24))), bottom = 28, ph = caixa ? Math.max(120, Math.floor(box.clientHeight / z) - 42) : 230;
   var pw = W - left - right, H = top + ph + bottom;
   var maxV = Math.max.apply(null, st.P.map(function (p) { return p.total; }));
   var passoY = maxV > 0 ? passoBonito(maxV) : 5, maxY = maxV > 0 ? Math.ceil(maxV / passoY) * passoY : 10;
   var x = function (k) { return left + k * pw / R; };
   var y = function (v) { return top + ph - v / maxY * ph; };
-  var sel = S.chartRound == null ? R - 1 : Math.min(R - 1, Math.max(0, S.chartRound));
-  geo = { left: left, pw: pw, R: R };
-  var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pontos acumulados de cada jogador ao fim de cada rodada. Os mesmos números estão na lista abaixo e na aba Rodadas.">';
+  var sel = caixa || S.chartRound == null ? R - 1 : Math.min(R - 1, Math.max(0, S.chartRound));
+  if (!caixa) geo = { left: left, pw: pw, R: R };
+  var s = '<svg width="' + W * z + '" height="' + H * z + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pontos acumulados de cada jogador ao fim de cada rodada. Os mesmos números estão na lista abaixo e na aba Rodadas.">';
   for (var v = 0; v <= maxY + 0.001; v += passoY) {
     s += '<line class="grid-l" x1="' + left + '" x2="' + (left + pw) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"></line>' +
       '<text class="ax" x="' + (left - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + v + '</text>';
@@ -954,6 +1163,7 @@ function desenhar() {
     s += '<text class="lbl" x="' + (x(R) + 18).toFixed(1) + '" y="' + (l.y + 4).toFixed(1) + '">' + esc(t) + '</text>';
   });
   box.innerHTML = s + '</svg>';
+  if (caixa) return;
   var rd = g.rodadas[sel], quem = st.P.find(function (pl) { return pl.id === rd.bateu; });
   var linhas = st.P.filter(function (pl) { return pl.pos[sel] != null; }).sort(function (a, b) { return a.pos[sel] - b.pos[sel] || a.i - b.i; });
   var h = '<p><strong>Rodada ' + (sel + 1) + ' de ' + R + '</strong>' + (nomeDe(g, rd.deu) ? ' · deu: ' + esc(nomeDe(g, rd.deu)) : '') + (quem ? ' · bateu: ' + esc(quem.nome) : '') + '</p><ul class="readout">';
@@ -1437,6 +1647,18 @@ function renderSheet(focoId) {
 function avisarExp(m) { var e = $('#exp-msg'); if (e) e.textContent = m; if (S.draft && S.draft.tipo === 'exportar') S.draft.msg = m; }
 function fecharFolha() { S.draft = null; S.confirm = null; limparExp(); renderSheet(); }
 
+/* entra ou sai da tela cheia; onde o navegador não deixa, o modo mesa segue na janela normal */
+function telaCheia() {
+  if (!document.fullscreenEnabled) return;
+  var p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (p && p.catch) p.catch(function () { /* o navegador não deixou */ });
+}
+function fecharMesa() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(function () { /* já saiu */ });
+  S.mesa = false; if (S.tab === 'inicial') S.tab = 'placar';
+  marcarEndereco(); renderView(); var b = $('[data-act="mesa"]'); if (b) b.focus({ preventScroll: true });
+}
+
 /* ---------- ações ---------- */
 function acao(a, t) {
   var g = cur(), d = S.draft, id = t.getAttribute('data-id');
@@ -1628,6 +1850,12 @@ function acao(a, t) {
       if (!cv) { d.erro = 'O código tem 6 letras e números, como K7P2QX.'; renderSheet('av-cod'); break; }
       S.draft = null; renderSheet(); acompanhar(cv); break;
     }
+    case 'mesa': if (!document.fullscreenElement) telaCheia(); if (id) escolher(id); S.tab = 'placar'; LS.set('pontinho.mesa.visto', true); S.mesa = true; marcarEndereco(); renderView(); $('#mesa-rola').focus({ preventScroll: true }); break;
+    case 'mesa-sair': fecharMesa(); break;
+    case 'mesa-ultima': mesaIrParaOFim(); break;
+    case 'mesa-grafico': MESA.grafico = !MESA.grafico; renderMesa(); var fg = $(MESA.grafico ? '#mesa-graf-x' : '#mesa-b-graf'); if (fg) fg.focus({ preventScroll: true }); break;
+    case 'mesa-tema': { var claro = $('#mesa').getAttribute('data-tema') !== 'claro'; $('#mesa').setAttribute('data-tema', claro ? 'claro' : 'verde'); LS.set('pontinho.mesa.tema', claro ? 'claro' : 'verde'); renderMesa(); break; }
+    case 'mesa-cheia': telaCheia(); break;
     case 'fechar': fecharFolha(); break;
     case 'encerrar': { var g5 = clone(g); g5.encerradaEm = new Date().toISOString(); commit(g5); break; }
     case 'reabrir': { var g6 = clone(g); g6.encerradaEm = null; commit(g6); break; }
@@ -1648,6 +1876,7 @@ function acao(a, t) {
   }
 }
 document.addEventListener('click', function (ev) {
+  if (ev.target.id === 'mesa-graf') { acao('mesa-grafico', ev.target); return; } /* tocar fora fecha o gráfico */
   var t = ev.target.closest('[data-act]'); if (!t || t.disabled) return;
   acao(t.getAttribute('data-act'), t);
 });
@@ -1680,17 +1909,20 @@ document.addEventListener('pointermove', function (ev) {
   if (ev.pointerType === 'mouse' || ev.buttons) rodadaNoPonto(ev);
 });
 document.addEventListener('keydown', function (ev) {
-  if (ev.key === 'Escape' && S.draft) fecharFolha();
+  if (ev.key === 'Escape' && S.draft) fecharFolha(); else if (ev.key === 'Escape' && S.mesa) { if (MESA.grafico) acao('mesa-grafico', $('#mesa-graf-x')); else fecharMesa(); }
   if (ev.key === 'Enter' && ev.target.getAttribute && ev.target.getAttribute('data-in') === 'av-cod') { var be = $('[data-act="av-entrar"]'); if (be) acao('av-entrar', be); }
   if (ev.key === 'Enter' && ev.target.getAttribute && ev.target.getAttribute('data-in') === 'renomear') { var bs = $('[data-act="renomear-sim"]'); if (bs) acao('renomear-sim', bs); }
 });
 if (window.ResizeObserver) { new ResizeObserver(function () { if (S.tab === 'stats' && S.loaded) desenhar(); }).observe($('#view')); }
 
+$('#mesa-rola').addEventListener('scroll', mesaBotaoUltima, { passive: true });
+window.addEventListener('resize', function () { if (S.mesa) renderMesa(); });
+
 /* ---------- partida ---------- */
 function comecar(dados) {
   if (dados && dados.tab) S.tab = dados.tab;
-  S.tab = abaDoEndereco() || S.tab;
-  window.addEventListener('hashchange', function () { var a = abaDoEndereco(); if (a && a !== S.tab) { S.tab = a; S.confirm = null; renderView(); $('#view').scrollTop = 0; } });
+  S.tab = abaDoEndereco() || S.tab; S.mesa = location.hash === '#mesa'; if (S.mesa) S.tab = 'placar';
+  window.addEventListener('hashchange', function () { var a = abaDoEndereco(), m = location.hash === '#mesa'; if (m !== S.mesa && (m || a)) { S.mesa = m; S.tab = a || S.tab; renderView(); return; } if (a && a !== S.tab) { S.tab = a; S.confirm = null; renderView(); $('#view').scrollTop = 0; } });
   renderView(); iniciar();
 }
 var hot = window.claude && window.claude.hot;

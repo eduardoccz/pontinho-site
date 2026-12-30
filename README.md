@@ -4,6 +4,10 @@ Placar para o jogo de baralho Pontinho, com as regras da casa: coringa 20, ás 1
 
 É um site estático de duas páginas, o placar (`index.html`) e as regras (`regras/index.html`), sem build e sem servidor. As partidas ficam guardadas no navegador de cada aparelho (`localStorage`).
 
+## Modo mesa
+
+O cartão **Modo mesa**, na tela Inicial e no alto do Placar, mostra a partida em tela cheia para um tablet que todos na mesa veem, deitado ou em pé: uma faixa por jogador, todas as rodadas, quem deu as cartas e as batidas como cartas brancas. O botão **Gráfico** abre os pontos a cada rodada por cima. É só para ver; as rodadas continuam sendo lançadas no placar. Para usar o tablet com o lançamento em outro aparelho, ligue o placar ao vivo, entre no tablet com o código e abra o modo mesa.
+
 ## Publicar no GitHub Pages
 
 O deploy é feito pelo workflow `.github/workflows/deploy.yml`, o mesmo do repositório `eduardoccz.github.io`: a cada push no branch `main`, o GitHub Actions publica o site.
