@@ -248,6 +248,10 @@ tfoot td, tfoot th { font-weight: 700; border-top: 2px solid var(--ink); }
 .icon-btn.seta { width: 40px; }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 @media (max-width: 359px) { .inline { gap: 4px; } .icon-btn.seta { width: 36px; } }
+.leitor { position: relative; width: 100%; max-width: 480px; margin-inline: auto; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #000000; }
+.leitor video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.leitor-mira { position: absolute; inset: 16%; border: 4px solid #FFFFFF; border-radius: 20px; }
+.ic-cam { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .ordem { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ordem li { padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .ordem-n { min-width: 1.4em; color: var(--muted); }
@@ -550,6 +554,7 @@ var FB_CONFIG = { apiKey: 'AIzaSyDD_y6H-zMnQb8x0mPl_eeAq5sMd5gxHVw', authDomain:
   storageBucket: 'pontinho-6d554.firebasestorage.app', messagingSenderId: '611348197932', appId: '1:611348197932:web:f42461e1081092635e5789' };
 var FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 var QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+var LER_QR_LIB = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 var AV = { pronto: null, uid: null, fs: null, ouvindo: {}, docs: {}, visto: {}, enviado: {}, assistindo: {}, sinalDado: {}, ultimoSinal: 0, erro: false, aviso: '' };
 var LETRAS_COD = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function carregarScript(src) {
@@ -1678,11 +1683,71 @@ function folhaPedir(g, d) {
   return h + '<p class="small" role="status">' + esc(d.msg || '') + '</p>';
 }
 function folhaAcompanhar(d) {
-  return '<div class="sheet-head"><h2>Acompanhar ao vivo</h2><button class="btn quiet" data-act="fechar">Cancelar</button></div>' +
-    '<p>Leia o QR code do celular de quem está lançando com a câmera, ou digite o código que aparece embaixo dele.</p>' +
-    '<div class="field"><label for="av-cod">Código do placar</label><input type="text" id="av-cod" data-in="av-cod" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" value="' + esc(d.cod) + '" style="text-transform:uppercase;letter-spacing:0.15em;font-weight:700"></div>' +
-    '<div class="sheet-foot"><p class="muted small">' + esc(d.erro || '') + '</p><button class="btn primary wide" data-act="av-entrar">Acompanhar</button></div>';
+  var h = '<div class="sheet-head"><h2>Acompanhar ao vivo</h2><button class="btn quiet" data-act="fechar">Cancelar</button></div>';
+  if (d.camera) {
+    return h + '<p>Aponte para o QR code no celular de quem está lançando.</p><div class="leitor"><video id="av-video" muted playsinline aria-label="Imagem da câmera"></video><span class="leitor-mira" aria-hidden="true"></span></div>' +
+      '<p id="av-cam-msg" role="status">' + esc(CAM.stream ? 'Procurando o QR code…' : 'Abrindo a câmera… Se o navegador perguntar, toque em permitir.') + '</p>' +
+      '<div><button class="btn wide" id="av-digitar" data-act="av-camera-fechar">Digitar o código</button></div>';
+  }
+  if (temCamera()) {
+    h += '<section class="stack"><p>No celular de quem está lançando, toque em “Placar ao vivo” para mostrar o QR code.</p>' +
+      '<button class="btn primary wide" id="av-camera" data-act="av-camera"><svg class="ic-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5l1.5-3h6l1.5 3H20v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Ler o QR code com a câmera</button>' +
+      (d.camErro ? '<p class="note warn" role="alert">' + esc(d.camErro) + '</p>' : '') + '</section>';
+  } else h += '<p>Digite o código que aparece embaixo do QR code no celular de quem está lançando.</p>';
+  return h + '<div class="field"><label for="av-cod">' + (temCamera() ? 'Ou digite o código do placar' : 'Código do placar') + '</label><input type="text" id="av-cod" data-in="av-cod" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" value="' + esc(d.cod) + '" style="text-transform:uppercase;letter-spacing:0.15em;font-weight:700"></div>' +
+    '<div class="sheet-foot"><p class="muted small">' + esc(d.erro || '') + '</p><button class="btn ' + (temCamera() ? '' : 'primary ') + 'wide" data-act="av-entrar">Acompanhar</button></div>';
 }
+
+/* ---------- ler o QR code pela câmera ----------
+   A imagem é lida no próprio aparelho e não é enviada nem guardada. renderSheet solta a câmera sempre que a folha dela sai da tela. */
+var CAM = { stream: null, relogio: null };
+function temCamera() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function soltarCamera() {
+  clearTimeout(CAM.relogio);
+  if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); });
+  CAM.stream = null;
+}
+function codigoDoQR(texto) {
+  var m = /[?&]ao-vivo=([A-Za-z0-9]+)/.exec(texto);
+  return m ? codigoValido(m[1]) : /^\s*[A-Za-z0-9]{6}\s*$/.test(texto) ? codigoValido(texto) : null;
+}
+function abrirCamera(d) {
+  var vale = function () { return S.draft === d && d.camera; };
+  var falhou = function (msg) { if (!vale()) return; d.camera = false; d.camErro = msg; renderSheet('av-camera'); };
+  d.camera = true; d.camErro = ''; d.erro = ''; renderSheet('av-digitar');
+  navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (st) {
+    if (!vale() || CAM.stream) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+    CAM.stream = st;
+    (window.jsQR ? Promise.resolve() : carregarScript(LER_QR_LIB)).then(function () {
+      if (vale() && CAM.stream === st) { renderSheet('av-digitar'); procurarQR(d); }
+    }, function () { falhou('Sem internet para ler o QR code. Confira a conexão e tente de novo.'); });
+  }, function (e) {
+    var n = e && e.name;
+    falhou(n === 'NotAllowedError' || n === 'SecurityError' ? 'A câmera não foi liberada. Permita o uso da câmera para este site nas configurações do navegador, ou digite o código.'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Não achei uma câmera neste aparelho. Digite o código.'
+      : 'Não deu para abrir a câmera. Veja se outro aplicativo está usando, ou digite o código.');
+  });
+}
+function procurarQR(d) {
+  var v = $('#av-video'), cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
+  var olhar = function () {
+    if (S.draft !== d || !d.camera || !CAM.stream) return;
+    if (v.videoWidth) {
+      var k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+      cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+      ctx.drawImage(v, 0, 0, cv.width, cv.height);
+      var q = window.jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+      var cod = q && q.data ? codigoDoQR(q.data) : null;
+      if (cod) { S.draft = null; renderSheet(); acompanhar(cod); return; }
+      if (q && q.data) { var m = $('#av-cam-msg'), tx = 'Esse QR code não é de um placar ao vivo.'; if (m && m.textContent !== tx) m.textContent = tx; }
+    }
+    CAM.relogio = setTimeout(olhar, 150);
+  };
+  olhar();
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden' && CAM.stream && S.draft && S.draft.camera) { S.draft.camera = false; renderSheet(); }
+});
 function desenharQR() {
   var box = $('#av-qr'), g = cur(); if (!box || !g || !g.aoVivo) return;
   var link = linkAoVivo(g.aoVivo.codigo);
@@ -1692,6 +1757,7 @@ function desenharQR() {
 }
 function renderSheet(focoId) {
   var el = $('#sheet'), d = S.draft, g = cur();
+  if (!d || !d.camera) soltarCamera();
   if (!d) { el.hidden = true; el.innerHTML = ''; return; }
   var gExp = d.tipo === 'exportar' ? S.games.find(function (x) { return x.id === d.gid; }) : null;
   if (d.tipo === 'exportar' && !gExp) { S.draft = null; el.hidden = true; el.innerHTML = ''; return; }
@@ -1704,6 +1770,7 @@ function renderSheet(focoId) {
   var f = focoId && document.getElementById(focoId);
   if (f) f.focus({ preventScroll: true });
   if (d.tipo === 'aovivo') desenharQR();
+  if (d.camera && CAM.stream) { var vd = $('#av-video'); vd.srcObject = CAM.stream; var pv = vd.play(); if (pv && pv.catch) pv.catch(function () { /* a folha fechou antes de começar */ }); }
 }
 function avisarExp(m) { var e = $('#exp-msg'); if (e) e.textContent = m; if (S.draft && S.draft.tipo === 'exportar') S.draft.msg = m; }
 function fecharFolha() { S.draft = null; S.confirm = null; limparExp(); renderSheet(); }
@@ -1918,7 +1985,9 @@ function acao(a, t) {
       break;
     }
     case 'av-cancelar-pedido': cancelarPedido(g).catch(function () { marcarErroAV(true); }); break;
-    case 'av-acompanhar': S.draft = { tipo: 'acompanhar', cod: '', erro: '' }; renderSheet('av-cod'); break;
+    case 'av-acompanhar': S.draft = { tipo: 'acompanhar', cod: '', erro: '' }; renderSheet(temCamera() ? 'av-camera' : 'av-cod'); break;
+    case 'av-camera': abrirCamera(d); break;
+    case 'av-camera-fechar': d.camera = false; renderSheet('av-cod'); break;
     case 'av-entrar': {
       var cv = codigoValido(d.cod);
       if (!cv) { d.erro = 'O código tem 6 letras e números, como K7P2QX.'; renderSheet('av-cod'); break; }
